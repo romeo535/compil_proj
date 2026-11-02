@@ -258,8 +258,8 @@ exp
 | PO exp PF                   {}
 | ID                          {}
 | app                         {}
-| NUM                         {}
-| DEC                         {}
+| NUM                         {printf("LOADI(%d);", $1);}
+| DEC                         {printf("LOADF(%f);", $1);}
 
 
 // V.2. Booléens
