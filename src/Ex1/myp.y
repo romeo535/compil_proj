@@ -82,6 +82,27 @@ char * type2string (int c) {
     }  
 };
 
+int type_check (int type1, int type2) {
+  if (type1 == INT) {
+    if (type2 == INT) {
+      return INT;
+    }
+    else {
+      printf("I2F1\n"); //Conversion du $1 d'int à float
+      return FLOAT;
+    }
+  }
+  else {
+    if (type2 == INT) {
+      printf("I2F2\n"); //Conversion du $3 d'int à float
+      return FLOAT;
+    }
+    else {
+      return FLOAT;
+    }
+  }
+}
+
   
   %}
 
