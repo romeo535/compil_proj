@@ -82,6 +82,27 @@ char * type2string (int c) {
     }  
 };
 
+int type_check (int type1, int type2) {
+  if (type1 == INT) {
+    if (type2 == INT) {
+      return INT;
+    }
+    else {
+      printf("I2F1;\n"); //Conversion du $1 d'int à float
+      return FLOAT;
+    }
+  }
+  else {
+    if (type2 == INT) {
+      printf("I2F2;\n"); //Conversion du $3 d'int à float
+      return FLOAT;
+    }
+    else {
+      return FLOAT;
+    }
+  }
+}
+
   
   %}
 
@@ -249,17 +270,17 @@ ret : exp
 
 exp
 // V.1 Exp. arithmetiques
-: MOINS exp %prec UNA         {}
+: MOINS exp %prec UNA         { $$ = $2; }
          // -x + y lue comme (- x) + y  et pas - (x + y)
-| exp PLUS exp                {}
-| exp MOINS exp               {}
-| exp STAR exp                {}
-| exp DIV exp                 {}
-| PO exp PF                   {}
+| exp PLUS exp                { $$ = type_check(); if ($$ == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
+| exp MOINS exp               { $$ = type_check(); if ($$ == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
+| exp STAR exp                { $$ = type_check(); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
+| exp DIV exp                 { $$ = type_check(); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
+| PO exp PF                   { $$ = $2; }
 | ID                          {}
 | app                         {}
-| NUM                         {printf("LOADI(%d);", $1);}
-| DEC                         {printf("LOADF(%f);", $1);}
+| NUM                         { $$ = INT ; printf("LOADI(%d);\n", $1); }
+| DEC                         { $$ = FLOAT ; printf("LOADF(%f);\n", $1); }
 
 
 // V.2. Booléens
