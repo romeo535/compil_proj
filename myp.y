@@ -272,10 +272,10 @@ exp
 // V.1 Exp. arithmetiques
 : MOINS exp %prec UNA         { $$ = $2; }
          // -x + y lue comme (- x) + y  et pas - (x + y)
-| exp PLUS exp                { $$ = type_check(); if ($$ == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
-| exp MOINS exp               { $$ = type_check(); if ($$ == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
-| exp STAR exp                { $$ = type_check(); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
-| exp DIV exp                 { $$ = type_check(); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
+| exp PLUS exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
+| exp MOINS exp               { $$ = type_check($1, $3); if ($$ == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
+| exp STAR exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
+| exp DIV exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$ = $2; }
 | ID                          {}
 | app                         {}
