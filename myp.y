@@ -270,7 +270,7 @@ ret : exp
 
 exp
 // V.1 Exp. arithmetiques
-: MOINS exp %prec UNA         { $$ = $2; }
+: MOINS exp %prec UNA         { $$ = $2; if ($2 == INT) printf("MINUSI;\n"); else printf("MINUSF;\n"); }
          // -x + y lue comme (- x) + y  et pas - (x + y)
 | exp PLUS exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
 | exp MOINS exp               { $$ = type_check($1, $3); if ($$ == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
@@ -279,8 +279,8 @@ exp
 | PO exp PF                   { $$ = $2; }
 | ID                          {}
 | app                         {}
-| NUM                         { $$ = INT ; printf("LOADI(%d);\n", $1); }
-| DEC                         { $$ = FLOAT ; printf("LOADF(%f);\n", $1); }
+| NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
+| DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
 
 
 // V.2. Booléens
