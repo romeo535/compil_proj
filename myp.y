@@ -14,6 +14,7 @@ void yyerror (char* s) {
   }
 		
  int depth=0; // block depth
+ int offset=0; // 
  
 
   char * start_main=  
@@ -147,11 +148,11 @@ decl_list : decl_list decl   {}
 | decl                       {}
 ;
 
-decl: ID CLN type PV             {}
+decl: ID CLN type PV             { set_symbol_attribute(string_to_sid($1),make_symbol_attribute($3, offset++, depth)) ; printf("LOADI(0);\n") ; }
 ;
 
 type
-: typename                     {}
+: typename                     { $$ = $1; }
 ;
 
 typename
@@ -224,7 +225,11 @@ block_end : BOUT
 
 // IV.1 Affectations
 
-aff : ID AFF exp               {}
+aff : ID AFF exp               { attribute a = get_symbol_attribute(string_to_sid($1));
+  if ($3 == FLOAT && a->type == INT ) yyerror("Cast interdit");
+  if ($3 == INT && a->type == FLOAT ) printf("I2F2;\n");
+  printf("LOADI(0);\nSHIFT(%d);\nSTORE;\n",a->offset);
+ }
 ;
 
 // IV.2. Conditionelles
@@ -261,7 +266,8 @@ while : WHILE                 {}
 
 // IV.4. Valeur
 
-ret : exp
+ret : exp {if ($1 == FLOAT) printf("print_top_stack_float();\n");
+                  else             printf("print_top_stack_int();\n"); }
 ;
 
 
@@ -277,8 +283,8 @@ exp
 | exp STAR exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
 | exp DIV exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$ = $2; }
-| ID                          {}
-| app                         {}
+| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADI(0);\nSHIFT(%d);\nLOAD;\n", a->offset); }
+| app                         { }
 | NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
 | DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
 
