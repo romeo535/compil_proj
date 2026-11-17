@@ -228,7 +228,7 @@ block_end : BOUT
 aff : ID AFF exp               { attribute a = get_symbol_attribute(string_to_sid($1));
   if ($3 == FLOAT && a->type == INT ) yyerror("Cast interdit");
   if ($3 == INT && a->type == FLOAT ) printf("I2F2;\n");
-  printf("LOADI(0);\nSHIFT(%d);\nSTORE;\n",a->offset);
+  printf("LOADBP;\nSHIFT(%d);\nSTORE;\n",a->offset);
  }
 ;
 
@@ -283,7 +283,7 @@ exp
 | exp STAR exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
 | exp DIV exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$ = $2; }
-| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADI(0);\nSHIFT(%d);\nLOAD;\n", a->offset); }
+| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\nSHIFT(%d);\nLOAD;\n", a->offset); }
 | app                         { }
 | NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
 | DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
