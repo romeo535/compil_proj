@@ -291,13 +291,13 @@ exp
 
 // V.2. Booléens
 
-| NOT exp %prec UNA           {}
-| exp INF exp                 {}
-| exp SUP exp                 {}
-| exp EQUAL exp               {}
-| exp DIFF exp                {}
-| exp AND exp                 {}
-| exp OR exp                  {}
+| NOT exp %prec UNA           { printf("NOT;\n"); }
+| exp INF exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); }
+| exp SUP exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); }
+| exp EQUAL exp               { $$ = type_check($1, $3); if ($$ == FLOAT) printf("EQF;\n"); else printf("EQI;\n"); }
+| exp DIFF exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("NEQF;\n"); else printf("NEQI;\n"); }
+| exp AND exp                 { printf("AND;\n"); }
+| exp OR exp                  { printf("OR;\n"); }
 
 ;
 
