@@ -226,7 +226,7 @@ block_end : BOUT
 // IV.1 Affectations
 
 aff : ID AFF exp               { attribute a = get_symbol_attribute(string_to_sid($1));
-  if ($3 == FLOAT && a->type == INT ) fprintf(stderr, "Cast interdit");
+  if ($3 == FLOAT && a->type == INT ) {fprintf(stderr, "Cast interdit\n"); exit(1);};
   if ($3 == INT && a->type == FLOAT ) printf("I2F2;\n");
   printf("LOADBP;\n"); for (int i=0; i< depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n",a->offset);
  }
