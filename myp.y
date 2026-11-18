@@ -252,7 +252,7 @@ elsop : else inst              { printf("F%i: ", $<int_value>-2); }
 |                  %prec IFX   { printf("L%i: ", $<int_value>-2); } // juste un "truc" pour éviter le message de conflit shift / reduce
 ;
 
-bool_cond : PO exp PF         { printf("IFN(L%i)", $<int_value>0); }
+bool_cond : PO exp PF         { printf("IFN(L%i);\n", $<int_value>0); }
 ;
 
 if : IF                       { $$ = makeEtiquette(); }
@@ -290,7 +290,7 @@ exp
 | exp STAR exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
 | exp DIV exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$ = $2; }
-| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d)", a->offset); printf("LOAD;\n");  }
+| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d);\n", a->offset); printf("LOAD;\n");  }
 | app                         { }
 | NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
 | DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
@@ -298,13 +298,13 @@ exp
 
 // V.2. Booléens
 
-| NOT exp %prec UNA           { printf("NOT;\n"); }
-| exp INF exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); }
-| exp SUP exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); }
-| exp EQUAL exp               { $$ = type_check($1, $3); if ($$ == FLOAT) printf("EQF;\n"); else printf("EQI;\n"); }
-| exp DIFF exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("NEQF;\n"); else printf("NEQI;\n"); }
-| exp AND exp                 { printf("AND;\n"); }
-| exp OR exp                  { printf("OR;\n"); }
+| NOT exp %prec UNA           { $$ = INT; printf("NOT;\n"); }
+| exp INF exp                 { $$ = INT; if (type_check($1, $3) == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); }
+| exp SUP exp                 { $$ = INT; if (type_check($1, $3) == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); }
+| exp EQUAL exp               { $$ = INT; if (type_check($1, $3) == FLOAT) printf("EQF;\n"); else printf("EQI;\n"); }
+| exp DIFF exp                { $$ = INT; if (type_check($1, $3) == FLOAT) printf("NEQF;\n"); else printf("NEQI;\n"); }
+| exp AND exp                 { $$ = INT; printf("AND;\n"); }
+| exp OR exp                  { $$ = INT; printf("OR;\n"); }
 
 ;
 
