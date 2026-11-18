@@ -150,13 +150,13 @@ extern int bp;
 /********** V. Opérations booléennes *********/
 /* codé par évaluation paresseuse ? */
 
-/*
+
   // boolean op. over integer coded boolean (cas non paresseux)
 #define OR stack[sp - 2].int_value = stack[sp - 2].int_value || stack[sp - 1].int_value; sp--;
 #define AND stack[sp - 2].int_value = stack[sp - 2].int_value && stack[sp - 1].int_value; sp--;
 #define NOT stack[sp - 1].int_value = ! stack[sp - 1].int_value;
 
-*/
+
 
 /********** VI. Arithmétique des pointeurs *********/
 
