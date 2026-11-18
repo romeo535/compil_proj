@@ -226,9 +226,9 @@ block_end : BOUT
 // IV.1 Affectations
 
 aff : ID AFF exp               { attribute a = get_symbol_attribute(string_to_sid($1));
-  if ($3 == FLOAT && a->type == INT ) yyerror("Cast interdit");
+  if ($3 == FLOAT && a->type == INT ) fprintf(stderr, "Cast interdit");
   if ($3 == INT && a->type == FLOAT ) printf("I2F2;\n");
-  printf("LOADBP;\n"); for (int i=0; i< depth - a->depth; i++) printf("LOAD;\n"); printf(SHIFT(%d);\nSTORE;\n",a->offset);
+  printf("LOADBP;\n"); for (int i=0; i< depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n",a->offset);
  }
 ;
 
@@ -283,7 +283,7 @@ exp
 | exp STAR exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
 | exp DIV exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$ = $2; }
-| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d)", a->offset); printf("LOAD;\n")  }
+| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d)", a->offset); printf("LOAD;\n");  }
 | app                         { }
 | NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
 | DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
