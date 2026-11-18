@@ -83,6 +83,12 @@ char * type2string (int c) {
     }  
 };
 
+int makeEtiquette(){
+  static int n=0;
+  return ++n;
+}
+
+
 int type_check (int type1, int type2) {
   if (type1 == INT) {
     if (type2 == INT) {
@@ -148,11 +154,11 @@ decl_list : decl_list decl   {}
 | decl                       {}
 ;
 
-decl: ID CLN type PV             { set_symbol_attribute(string_to_sid($1),make_symbol_attribute($3, offset++, depth)) ; printf("LOADI(0);\n") ; }
+decl: ID CLN type PV             {set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, offset++, depth)); printf("LOADI(0);\n");}
 ;
 
 type
-: typename                     { $$ = $1; }
+: typename                     {$$ = $1;}
 ;
 
 typename
@@ -225,11 +231,11 @@ block_end : BOUT
 
 // IV.1 Affectations
 
-aff : ID AFF exp               { attribute a = get_symbol_attribute(string_to_sid($1));
-  if ($3 == FLOAT && a->type == INT ) {fprintf(stderr, "Cast interdit\n"); exit(1);};
-  if ($3 == INT && a->type == FLOAT ) printf("I2F2;\n");
-  printf("LOADBP;\n"); for (int i=0; i< depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n",a->offset);
- }
+aff : ID AFF exp               {attribute a = get_symbol_attribute(string_to_sid($1));
+                if ($3 == FLOAT && a->type == INT) {fprintf(stderr, "Cast interdit\n"); exit(1);};
+                if ($3 == INT && a->type == FLOAT) printf("I2F2;\n");
+                printf("LOADBP;\n"); for (int i=0; i< depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", a->offset);
+}
 ;
 
 // IV.2. Conditionelles
@@ -237,21 +243,22 @@ aff : ID AFF exp               { attribute a = get_symbol_attribute(string_to_si
 //           qui est résolu comme on le souhaite par un décalage (shift)
 //           avec ELSE en entrée (voir y.output)
 
+%type <label_value> if;
 cond :
-if bool_cond inst  elsop       {}
+if bool_cond inst elsop       {  }
 ;
 
-elsop : else inst              {}
-|                  %prec IFX   {} // juste un "truc" pour éviter le message de conflit shift / reduce
+elsop : else inst              { printf("F%i: ", $<int_value>-2); }
+|                  %prec IFX   { printf("L%i: ", $<int_value>-2); } // juste un "truc" pour éviter le message de conflit shift / reduce
 ;
 
-bool_cond : PO exp PF         {}
+bool_cond : PO exp PF         { printf("IFN(L%i)", $<int_value>0); }
 ;
 
-if : IF                       {}
+if : IF                       { $$ = makeEtiquette(); }
 ;
 
-else : ELSE                   {}
+else : ELSE                   { printf("GOTO(F%i);\nL%i: ", $<int_value>-2, $<int_value>-2); }
 ;
 
 // IV.3. Iterations
