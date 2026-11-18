@@ -283,7 +283,7 @@ exp
 | exp STAR exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
 | exp DIV exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$ = $2; }
-| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\nSHIFT(%d);\nLOAD;\n", a->offset); }
+| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth +1 ; i++) printf("LOAD;\n"); printf("SHIFT(%d)", a->offset); }
 | app                         { }
 | NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
 | DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
