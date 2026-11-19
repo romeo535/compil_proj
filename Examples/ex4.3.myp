@@ -5,5 +5,5 @@ var
   y:int;
 begin
   x:=1;
-  if (x && (y || 3)) y := 1 else y:= 1;
+  if (x && (y || 3)) y := 1 else y:= 3;
 end.

@@ -40,6 +40,7 @@ return stack[sp-1].int_value;\n\
   int type_value;
   int label_value;
   int offset_value;
+  struct exp_value {int label; int type;} exp_value;
 }
 
 %token <int_value> NUM
@@ -117,8 +118,10 @@ int type_check (int type1, int type2) {
 %start prog  
 
 // liste de tous les non terminaux dont vous voulez manipuler l'attribut
-%type <type_value> type exp  typename
+%type <type_value> type typename
 %type <string_value> fun_head
+%type <exp_value> exp;
+
 
  /* Attention, la rêgle de calcul par défaut $$=$1 
     peut créer des demandes/erreurs de type d'attribut */
@@ -232,8 +235,8 @@ block_end : BOUT
 // IV.1 Affectations
 
 aff : ID AFF exp               {attribute a = get_symbol_attribute(string_to_sid($1));
-                if ($3 == FLOAT && a->type == INT) {fprintf(stderr, "Cast interdit\n"); exit(1);};
-                if ($3 == INT && a->type == FLOAT) printf("I2F2;\n");
+                if ($3.type == FLOAT && a->type == INT) {fprintf(stderr, "Cast interdit\n"); exit(1);};
+                if ($3.type == INT && a->type == FLOAT) printf("I2F2;\n");
                 printf("LOADBP;\n"); for (int i=0; i< depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", a->offset);
 }
 ;
@@ -243,22 +246,22 @@ aff : ID AFF exp               {attribute a = get_symbol_attribute(string_to_sid
 //           qui est résolu comme on le souhaite par un décalage (shift)
 //           avec ELSE en entrée (voir y.output)
 
-%type <label_value> if;
+%type <label_value> bool_cond;
 cond :
-if bool_cond inst elsop       {  }
+if bool_cond inst elsop       {  printf("NOP;\n"); }
 ;
 
-elsop : else inst              { printf("F%i: ", $<int_value>-2); }
-|                  %prec IFX   { printf("L%i: ", $<int_value>-2); } // juste un "truc" pour éviter le message de conflit shift / reduce
+elsop : else inst              { printf("end%i: ", $<label_value>-1); }
+|                  %prec IFX   { printf("Lf%i: ", $<label_value>-1); } // juste un "truc" pour éviter le message de conflit shift / reduce
 ;
 
-bool_cond : PO exp PF         { printf("IFN(L%i);\n", $<int_value>0); }
+bool_cond : PO exp PF         { if ($2.label == -1) { $$ = makeEtiquette(); printf("IFN(Lf%i);\n", $$); } else { $$ = $2.label; printf("Lt%i: ", $$); } }
 ;
 
-if : IF                       { $$ = makeEtiquette(); }
+if : IF                       { }
 ;
 
-else : ELSE                   { printf("GOTO(F%i);\nL%i: ", $<int_value>-2, $<int_value>-2); }
+else : ELSE                   { printf("GOTO(end%i);\nLf%i: ", $<label_value>-1, $<label_value>-1); }
 ;
 
 // IV.3. Iterations
@@ -273,39 +276,43 @@ while : WHILE                 {}
 
 // IV.4. Valeur
 
-ret : exp {if ($1 == FLOAT) printf("print_top_stack_float();\n");
+ret : exp {if ($1.type == FLOAT) printf("print_top_stack_float();\n");
                   else             printf("print_top_stack_int();\n"); }
 ;
 
 
-
+%type <label_value> orl andl;
 // V. Expressions
-
 exp
 // V.1 Exp. arithmetiques
-: MOINS exp %prec UNA         { $$ = $2; if ($2 == INT) printf("MINUSI;\n"); else printf("MINUSF;\n"); }
+: MOINS exp %prec UNA         { $$.type = $2.type; $$.label = -1; if ($2.type == INT) printf("MINUSI;\n"); else printf("MINUSF;\n"); }
          // -x + y lue comme (- x) + y  et pas - (x + y)
-| exp PLUS exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
-| exp MOINS exp               { $$ = type_check($1, $3); if ($$ == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
-| exp STAR exp                { $$ = type_check($1, $3); if ($$ == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
-| exp DIV exp                 { $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
-| PO exp PF                   { $$ = $2; }
-| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type ; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d);\n", a->offset); printf("LOAD;\n");  }
+| exp PLUS exp                { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
+| exp MOINS exp               { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
+| exp STAR exp                { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
+| exp DIV exp                 { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
+| PO exp PF                   { $$.type = $2.type; $$.label = $2.label; }
+| ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$.type = a->type; $$.label = -1; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d);\n", a->offset); printf("LOAD;\n");  }
 | app                         { }
-| NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
-| DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
+| NUM                         { $$.type = INT; $$.label = -1; printf("LOADI(%d);\n", $1); }
+| DEC                         { $$.type = FLOAT; $$.label = -1; printf("LOADF(%f);\n", $1); }
 
 
 // V.2. Booléens
 
-| NOT exp %prec UNA           { $$ = INT; printf("NOT;\n"); }
-| exp INF exp                 { $$ = INT; if (type_check($1, $3) == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); }
-| exp SUP exp                 { $$ = INT; if (type_check($1, $3) == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); }
-| exp EQUAL exp               { $$ = INT; if (type_check($1, $3) == FLOAT) printf("EQF;\n"); else printf("EQI;\n"); }
-| exp DIFF exp                { $$ = INT; if (type_check($1, $3) == FLOAT) printf("NEQF;\n"); else printf("NEQI;\n"); }
-| exp AND exp                 { $$ = INT; printf("AND;\n"); }
-| exp OR exp                  { $$ = INT; printf("OR;\n"); }
+| NOT exp %prec UNA           { $$.type = INT; if ($2.label == -1) { $$.label = -1; } else { $$.label = makeEtiquette(); printf("Lt%i: GOTO(Lf%i);\nLf%i: GOTO(Lt%i);\n", $2.label, $$.label, $2.label, $$.label); } }
+| exp INF exp                 { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); }
+| exp SUP exp                 { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); }
+| exp EQUAL exp               { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("EQF;\n"); else printf("EQI;\n"); }
+| exp DIFF exp                { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("NEQF;\n"); else printf("NEQI;\n"); }
+| exp andl exp    %prec AND             { $$.type = INT; $$.label = $2; if ($3.label == -1) { printf("IFT(Lt%i);\nGOTO(Lf%i);\n", $$.label, $$.label); } else { printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", $3.label, $$.label, $3.label, $$.label); }  }
+| exp orl exp     %prec OR             { $$.type = INT; $$.label = $2; if ($3.label == -1) { printf("IFT(Lt%i);\nGOTO(Lf%i);\n", $$.label, $$.label); } else { printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", $3.label, $$.label, $3.label, $$.label); } }
 
+;
+
+andl : AND { $$ = makeEtiquette(); if ($<exp_value>0.label == -1) { printf("IFN(Lf%i);\n", $$); } else { printf("Lf%i: GOTO(Lf%i);\n", $<exp_value>0.label, $$); printf("Lt%i: ", $<exp_value>0.label); } }
+;
+orl : OR { $$ = makeEtiquette(); if ($<exp_value>0.label == -1) { printf("IFT(Lt%i);\n", $$); } else { printf("Lt%i: GOTO(Lt%i);\n", $<exp_value>0.label, $$); printf("Lf%i: ", $<exp_value>0.label); } }
 ;
 
 // V.3 Applications de fonctions
