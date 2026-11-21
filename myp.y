@@ -111,6 +111,17 @@ int type_check (int type1, int type2) {
   }
 }
 
+void label_to_value(struct exp_value *exp){
+  int l = exp->label;
+  if (l != -1){
+    printf("Lf%i: LOADI(0);\n", l);
+    printf("GOTO(end%i);\n", l);
+    printf("Lt%i: LOADI(1);\n", l);
+    printf("end%i: NOP;\n", l);
+    exp->label = -1;
+  }
+}
+
   
   %}
 
@@ -276,7 +287,7 @@ while : WHILE                 {}
 
 // IV.4. Valeur
 
-ret : exp {if ($1.type == FLOAT) printf("print_top_stack_float();\n");
+ret : exp { label_to_value(&$1); if ($1.type == FLOAT) printf("print_top_stack_float();\n");
                   else             printf("print_top_stack_int();\n"); }
 ;
 
@@ -287,10 +298,10 @@ exp
 // V.1 Exp. arithmetiques
 : MOINS exp %prec UNA         { $$.type = $2.type; $$.label = -1; if ($2.type == INT) printf("MINUSI;\n"); else printf("MINUSF;\n"); }
          // -x + y lue comme (- x) + y  et pas - (x + y)
-| exp PLUS exp                { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
-| exp MOINS exp               { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
-| exp STAR exp                { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
-| exp DIV exp                 { $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
+| exp PLUS { label_to_value(&($1));}     exp                {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
+| exp MOINS { label_to_value(&($1));}    exp               {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
+| exp STAR { label_to_value(&($1));}     exp                {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
+| exp DIV { label_to_value(&($1)); }    exp                 {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$.type = $2.type; $$.label = $2.label; }
 | ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$.type = a->type; $$.label = -1; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d);\n", a->offset); printf("LOAD;\n");  }
 | app                         { }
@@ -300,12 +311,12 @@ exp
 
 // V.2. Booléens
 
-| NOT exp %prec UNA           { $$.type = INT; if ($2.label == -1) { $$.label = -1; } else { $$.label = makeEtiquette(); printf("Lt%i: GOTO(Lf%i);\nLf%i: GOTO(Lt%i);\n", $2.label, $$.label, $2.label, $$.label); } }
+| NOT exp %prec UNA           { $$.type = INT; if ($2.label == -1) { $$.label = -1;  } else { $$.label = makeEtiquette(); printf("Lt%i: GOTO(Lf%i);\nLf%i: GOTO(Lt%i);\n", $2.label, $$.label, $2.label, $$.label); } }
 | exp INF exp                 { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); }
 | exp SUP exp                 { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); }
 | exp EQUAL exp               { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("EQF;\n"); else printf("EQI;\n"); }
 | exp DIFF exp                { $$.type = INT; $$.label = -1; if (type_check($1.type, $3.type) == FLOAT) printf("NEQF;\n"); else printf("NEQI;\n"); }
-| exp andl exp    %prec AND             { $$.type = INT; $$.label = $2; if ($3.label == -1) { printf("IFT(Lt%i);\nGOTO(Lf%i);\n", $$.label, $$.label); } else { printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", $3.label, $$.label, $3.label, $$.label); }  }
+| exp andl exp    %prec AND            { $$.type = INT; $$.label = $2; if ($3.label == -1) { printf("IFT(Lt%i);\nGOTO(Lf%i);\n", $$.label, $$.label); } else { printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", $3.label, $$.label, $3.label, $$.label); }  }
 | exp orl exp     %prec OR             { $$.type = INT; $$.label = $2; if ($3.label == -1) { printf("IFT(Lt%i);\nGOTO(Lf%i);\n", $$.label, $$.label); } else { printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", $3.label, $$.label, $3.label, $$.label); } }
 
 ;
