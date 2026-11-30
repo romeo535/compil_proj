@@ -323,7 +323,7 @@ exp
 
 ;
 
-andl : AND { $$ = make_etiquette(); if ($<exp_value>0.label == -1) { printf("IFN(Lf%i);\n", $$); } else { printf("Lf%i: GOTO(Lf%i);\n", $<exp_value>0.label, $$); printf("Lt%i: ", $<exp_value>0.label); } }
+andl : AND { if ($<exp_value>0.label == -1) { printf("IFN(Lf%i);\n", $$); } else { printf("Lf%i: GOTO(Lf%i);\n", $<exp_value>0.label, $$); printf("Lt%i: ", $<exp_value>0.label); } }
 ;
 orl : OR { $$ = make_etiquette(); if ($<exp_value>0.label == -1) { printf("IFT(Lt%i);\n", $$); } else { printf("Lt%i: GOTO(Lt%i);\n", $<exp_value>0.label, $$); printf("Lf%i: ", $<exp_value>0.label); } }
 ;
