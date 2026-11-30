@@ -37,6 +37,8 @@
 "||"                     { return OR;}
 "&&"                     { return AND;}
 "!"                      { return NOT;}
+"True"                   { return TRUE;}
+"False"                   { return FALSE;}
 
 "="                     { return EQUAL;}
 "!="                     { return DIFF;}
@@ -57,6 +59,7 @@
 
 ";"                      { return PV;}
 ","                      { return VIR;}
+
 
 
 [0-9]+                   { yylval.int_value =  atoi (yytext);
