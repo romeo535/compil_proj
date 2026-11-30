@@ -162,7 +162,7 @@ opt_vars : var decl_list
 |
 ;
 
-var: VAR   { depth ++; printf("SAVEBP;\n"); }   // ici on entre dans des declarations de variables
+var: VAR   { ++depth; if (depth > 0) { printf("SAVEBP;\n"); offset=1;} }   // ici on entre dans des declarations de variables
 ;
 
 decl_list : decl_list decl   {} 
@@ -239,7 +239,7 @@ block_begin : BIN
 ;
 // entrée dans un sous-bloc
 
-block_end : BOUT    { depth --; printf("RESTOREBP;\n"); }
+block_end : BOUT    { printf("RESTOREBP;\n"); remove_local_symbol(depth--);}
 ;
 // sortie d'un sous-bloc
 
