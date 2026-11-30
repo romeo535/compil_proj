@@ -13,7 +13,7 @@ void yyerror (char* s) {
   exit(0);
   }
 		
- int depth=0; // block depth
+ int depth=-1; // block depth
  int offset=0; // 
  
 
@@ -161,7 +161,7 @@ opt_vars : var decl_list
 |
 ;
 
-var: VAR // ici on entre dans des declarations de variables
+var: VAR   { depth ++; printf("SAVEBP;\n"); }   // ici on entre dans des declarations de variables
 ;
 
 decl_list : decl_list decl   {} 
@@ -238,7 +238,7 @@ block_begin : BIN
 ;
 // entrée dans un sous-bloc
 
-block_end : BOUT
+block_end : BOUT    { depth --; printf("RESTOREBP;\n"); }
 ;
 // sortie d'un sous-bloc
 
