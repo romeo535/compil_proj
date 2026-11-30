@@ -37,8 +37,6 @@
 "||"                     { return OR;}
 "&&"                     { return AND;}
 "!"                      { return NOT;}
-"True"                   { return TRUE;}
-"False"                   { return FALSE;}
 
 "="                     { return EQUAL;}
 "!="                     { return DIFF;}
@@ -51,6 +49,7 @@
 "int"                    { return INT;}
 "float"                  { return FLOAT;}
 "void"                   { return VOID;}
+"Boolean"
 
 "if"                     { return IF;}
 "else"                   { return ELSE;}
@@ -68,4 +67,5 @@
                            return DEC; }
 [A-Za-z][A-Za-z0-9]*     { yylval.string_value = string_to_sid(yytext);
 		           return ID; }
+                   
 [ \t\n]                   { /* on avale sans rendre la main */; }

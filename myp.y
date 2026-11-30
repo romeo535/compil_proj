@@ -111,6 +111,7 @@ int type_check (int type1, int type2) {
   }
 }
 
+
   %}
 
 
@@ -120,7 +121,6 @@ int type_check (int type1, int type2) {
 %type <type_value> type typename
 %type <string_value> fun_head
 %type <type_value> exp
-%type <label_value> exp_bool
 
 
  /* Attention, la rêgle de calcul par défaut $$=$1 
@@ -255,7 +255,7 @@ elsop : else inst              { printf("end%i: ", $<label_value>-1); }
 |                  %prec IFX   { printf("Lf%i: ", $<label_value>-1); } // juste un "truc" pour éviter le message de conflit shift / reduce
 ;
 
-bool_cond : PO exp_bool PF         { $$ = $2 ; printf("Lt%i: ", $$); }
+bool_cond : PO exp PF         { $$ = $2 ; printf("Lt%i: ", $$); }
 ;
 
 if : IF                       { }
@@ -271,7 +271,7 @@ else : ELSE                   { printf("GOTO(end%i);\nLf%i: ", $<label_value>-1,
 loop : while while_cond inst  { printf("GOTO(test%i);\n", $1); if ($2 != -1) { printf("Lf%i: ", $2); } printf("end%i: NOP;", $1); } // ici j'avais d'abord mis une condition sur ($2 == -1) pour soit écrire seulement end%i ou bien seulement Lf%i mais on sait jamais si on doit utiliser le end%i autant l'avoir dans tous les cas
 ;
 
-while_cond : PO exp_bool PF        { $$ = $2; printf("Lt%i: ", $$); }
+while_cond : PO exp PF        { $$ = $2; printf("Lt%i: ", $$); }
 
 while : WHILE                 { $$ = make_etiquette(); printf("test%i: ", $$); }
 ;
@@ -298,25 +298,21 @@ exp
 | app                         { }
 | NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
 | DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
-;
 
 // V.2. Booléens
 
-exp_bool
-: NOT exp %prec UNA           { $$ = $2; printf("Lt%i: GOTO(Lf%i);\nLf%i: GOTO(Lt%i);\n", $2, $$, $2, $$); }
-| exp INF exp                 { $$ = make_etiquette(); if (type_check($1, $3) == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); printf("IFN(Lf%i);\nGOTO(L%i);\n", $$, $$); }
-| exp SUP exp                 { $$ = make_etiquette(); if (type_check($1, $3) == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", $$, $$); }
+| NOT exp %prec UNA           { int l; if ($1 == INT || $1 == FLOAT) { l = make_etiquette(); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", l, l); } else { l = $1; } $$ = make_etiquette(); printf("Lt%i: GOTO(Lf%i);\nLf%i: GOTO(Lt%i);\n", l, $$, l, $$); } 
+| exp INF exp            { $$ = make_etiquette(); if (type_check($1, $3) == FLOAT) printf("LTF;\n"); else printf("LTI;\n"); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", $$, $$); }
+| exp SUP exp                { $$ = make_etiquette(); if (type_check($1, $3) == FLOAT) printf("GTF;\n"); else printf("GTI;\n"); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", $$, $$); }
 | exp EQUAL exp               { $$ = make_etiquette(); if (type_check($1, $3) == FLOAT) printf("EQF;\n"); else printf("EQI;\n"); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", $$, $$); }
 | exp DIFF exp                { $$ = make_etiquette(); if (type_check($1, $3) == FLOAT) printf("NEQF;\n"); else printf("NEQI;\n"); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", $$, $$); }
-| exp andl exp    %prec AND            {  $$ = $2; printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", $3, $$, $3, $$); }  
-| exp orl exp     %prec OR             {  $$ = $2; printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", $3, $$, $3, $$); } 
-| TRUE { $$ = make_etiquette(); printf("GOTO(Lt%i);\n", $$); }
-| FALSE { $$ = make_etiquette(); printf("GOTO(Lf%i);\n", $$); }
+| exp andl exp    %prec AND            { int l; if ($3 == INT || $3 == FLOAT) { l = make_etiquette(); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", l, l); } else { l = $3; }  $$ = $2; printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", l, $$, l, $$); }  
+| exp orl exp     %prec OR             { int l; if ($3 == INT || $3 == FLOAT) { l = make_etiquette(); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", l, l); } else { l = $3; }  $$ = $2; printf("Lt%i: GOTO(Lt%i);\nLf%i: GOTO(Lf%i);\n", l, $$, l, $$); } 
 ;
 
-andl : AND { $$ = make_etiquette(); printf("Lf%i: GOTO(Lf%i);\n", $<label_value>0, $$); printf("Lt%i: ", $<label_value>0); }
+andl : AND { int l; if ($<type_value>0 == INT || $<type_value>0 == FLOAT) { l = make_etiquette(); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", l, l); } else { l = $<label_value>0; }  $$ = make_etiquette(); printf("Lf%i: GOTO(Lf%i);\n", l, $$); printf("Lt%i: ", l); }
 ;
-orl : OR { $$ = make_etiquette();  printf("Lt%i: GOTO(Lt%i);\n", $<label_value>0, $$); printf("Lf%i: ", $<label_value>0); } 
+orl : OR { int l; if ($<type_value>0 == INT || $<type_value>0 == FLOAT) { l = make_etiquette(); printf("IFN(Lf%i);\nGOTO(Lt%i);\n", l, l); } else { l = $<label_value>0; }  $$ = make_etiquette();  printf("Lt%i: GOTO(Lt%i);\n", l, $$); printf("Lf%i: ", l); } 
 ;
 
 // V.3 Applications de fonctions
