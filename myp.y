@@ -300,10 +300,10 @@ exp
 // V.1 Exp. arithmetiques
 : MOINS exp %prec UNA         { $$.type = $2.type; $$.label = -1; if ($2.type == INT) printf("MINUSI;\n"); else printf("MINUSF;\n"); }
          // -x + y lue comme (- x) + y  et pas - (x + y)
-| exp PLUS { label_to_value(&($1));}     exp                {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
-| exp MOINS { label_to_value(&($1));}    exp               {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
-| exp STAR { label_to_value(&($1));}     exp                {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
-| exp DIV { label_to_value(&($1)); }    exp                 {  label_to_value(&($4)); $$.type = type_check($1.type, $4.type); $$.label = -1; if ($$.type == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
+| exp PLUS exp                { label_to_value(&($1)); label_to_value(&($3)); $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("ADDF;\n"); else printf("ADDI;\n"); }
+| exp MOINS exp               { label_to_value(&($1)); label_to_value(&($3)); $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("SUBF;\n"); else printf("SUBI;\n"); }
+| exp STAR exp                { label_to_value(&($1)); label_to_value(&($3)); $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("MULTF;\n"); else printf("MULTI;\n"); }
+| exp DIV exp                 { label_to_value(&($1)); label_to_value(&($3)); $$.type = type_check($1.type, $3.type); $$.label = -1; if ($$.type == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   { $$.type = $2.type; $$.label = $2.label; }
 | ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$.type = a->type; $$.label = -1; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d);\n", a->offset); printf("LOAD;\n");  }
 | app                         { }
