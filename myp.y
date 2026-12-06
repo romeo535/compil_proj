@@ -267,7 +267,7 @@ elsop : else inst              { printf("end%i: ", $<label_value>-1); }
 |                  %prec IFX   { printf("Lf%i: ", $<label_value>-1); } // juste un "truc" pour éviter le message de conflit shift / reduce
 ;
 
-bool_cond : PO exp PF         { $$ = $2 ; printf("Lt%i: ", $$); }
+bool_cond : PO exp PF         { $$ = value_exp_check($2) ; printf("Lt%i: ", $$); }
 ;
 
 if : IF                       { }
@@ -280,10 +280,10 @@ else : ELSE                   { printf("GOTO(end%i);\nLf%i: ", $<label_value>-1,
 
 %type <label_value> while while_cond;
 
-loop : while while_cond inst  { printf("GOTO(test%i);\n", $1); if ($2 != -1) { printf("Lf%i: ", $2); } printf("end%i: NOP;", $1); } // ici j'avais d'abord mis une condition sur ($2 == -1) pour soit écrire seulement end%i ou bien seulement Lf%i mais on sait jamais si on doit utiliser le end%i autant l'avoir dans tous les cas
+loop : while while_cond inst  { printf("GOTO(test%i);\n", $1); printf("Lf%i: NOP;\n", $2); }
 ;
 
-while_cond : PO exp PF        { $$ = $2; printf("Lt%i: ", $$); }
+while_cond : PO exp PF        { $$ = value_exp_check($2); printf("Lt%i: ", $$); }
 
 while : WHILE                 { $$ = make_etiquette(); printf("test%i: ", $$); }
 ;
