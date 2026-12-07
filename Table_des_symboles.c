@@ -100,7 +100,7 @@ attribute set_symbol_attribute(sid symb_id,attribute value) {
 
 /* remove all symbols of the given depth */
 void remove_local_symbol(int depth) {
-  // printf("// Removing variables at depth greater or equal to %i\n", depth);
+  printf("// Removing variables at depth greater or equal to %i\n", depth);
   elem * tracker = storage;
   while (tracker && ((tracker->attribute_value) -> depth) >= depth) {
     elem * oldtracker = tracker;

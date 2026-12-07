@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
   
 extern int yylex();
 extern int yyparse();
@@ -187,32 +188,32 @@ typename
 ;
 
 %type <symbol_value> arg_list opt_arg arg;
-%type <string_value> fun_name fun_head;
+%type <string_value> fun_head fun_name;
 
 // III. Déclarations de functions
 
-opt_funs : opt_funs function {printf("}\n"); }
+opt_funs : opt_funs function { }
 | {printf("/* (Optionnal) functions' target PCode */\n\n");}
 ;
 
-function : fun_head fun_body {remove_local_symbol(depth); depth--; }
+function : fun_head fun_body { get_symbol_attribute(string_to_sid($1))->depth--; remove_local_symbol(depth); depth--; printf("}\n");}
 ;
 
-fun_head : fun fun_name opt_arg CLN type { $$=$2; $3->type=$5; set_symbol_attribute(string_to_sid($2), $3); }
+fun_head : fun fun_name { $<symbol_value>$ = set_symbol_attribute($2, new_attribute()); } opt_arg CLN type { $$=$2; $4->type = $6; memcpy($<symbol_value>3, $4, sizeof(struct ATTRIBUTE)); free($4); }
 ;
 
-fun:FUN { depth++; }
+fun:FUN { ++depth; }
 fun_name : ID {$$=$1;}
 ;
 
 opt_arg : PO arg_list PF    {$$ = $2;}
-| {$$ = new_attribute(); $$->nb_arg=0; $$->depth=depth-1; };
+| {$$ = new_attribute(); $$->nb_arg=0; $$->depth = depth; };
 
 arg_list : arg vir arg_list     { $$ = $3; $$->type_args[$$->nb_arg++]=$1->type; $1->offset = -$$->nb_arg; }
 	   // récursion droite pour numéroter les paramètres du dernier au premier
-| arg { $$ = new_attribute(); $$->depth = depth-1; $$->nb_arg = 1; $$->type_args[$$->nb_arg - 1] = $1->type; $1->offset=-$$->nb_arg; }
+| arg { $$ = new_attribute(); $$->depth = depth; $$->nb_arg = 1; $$->type_args[$$->nb_arg - 1] = $1->type; $1->offset=-$$->nb_arg; }
 
-arg : ID CLN type              {$$ = set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, -1, depth));}  // à chaque fois qu'on rencontre un nouvel argument, on lui crée un attribut comme pour la déclaration de variable
+arg : ID CLN type              {  $$ = set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, -1, depth)); }  // à chaque fois qu'on rencontre un nouvel argument, on lui crée un attribut comme pour la déclaration de variable
 ;
 
 vir : VIR                      {}
@@ -254,8 +255,8 @@ block_end : BOUT    { printf("RESTOREBP;\n"); remove_local_symbol(depth); depth-
 // IV.1 Affectations
 
 aff : ID AFF exp               {attribute a = get_symbol_attribute(string_to_sid($1));
-                convert_type(a->type, $3); printf("LOADBP;\n"); if (a->nb_arg>=0) {for (int i=0; i < depth - a->depth -1; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", -a->nb_arg-1); }
-                else {for (int i=0; i < depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", a->offset);}
+                convert_type(a->type, $3); printf("LOADBP;\n"); for (int i=0; i < depth - a->depth; i++) printf("LOAD;\n"); if (a->nb_arg>=0) {printf("SHIFT(%d);\nSTORE;\n", -a->nb_arg-1); }
+                else {printf("SHIFT(%d);\nSTORE;\n", a->offset);}
 }
 ;
 
@@ -339,16 +340,16 @@ orl : OR { int l = value_exp_check($<label_value>0); $$ = make_etiquette(); prin
 ;
 
 %type <string_value> fid;
-%type <int_value> arglist;
+%type <int_value> arglist args;
 // V.3 Applications de fonctions
 
-app : fid { $<symbol_value>$ = get_symbol_attribute(string_to_sid($1)); } PO args PF          { $$=$<symbol_value>2->type; printf("SAVEBP;\nCALL(%s);\nRESTOREBP;\nDROP(%i);\n", $1, $<symbol_value>2->nb_arg); }
+app : fid { $<symbol_value>$ = get_symbol_attribute(string_to_sid($1)); } PO args PF          { if ($4 != $<symbol_value>2->nb_arg) {fprintf(stderr, "Pas le bon nombre d'argument\n"); exit(1);} $$=$<symbol_value>2->type; printf("SAVEBP;\nCALL(%s);\nRESTOREBP;\nDROP(%i);\n", $1, $<symbol_value>2->nb_arg); }
 ;
 
 fid : ID                      { $$ = $1; printf("LOADI(0);\n"); }
 
-args :  arglist               { }
-|                             {}
+args :  arglist               {$$=$1;}
+|                             {$$=0;}
 ;
 
 arglist : arglist VIR exp     { attribute fun = $<symbol_value>-1; convert_type(fun->type_args[fun->nb_arg - $1 - 1], $3); $$=$1+1; } // récursion gauche pour empiler les arguements de la fonction de gauche à droite

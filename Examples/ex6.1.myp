@@ -1,16 +1,17 @@
 program exemple;
 {Fonction simple}
 function
-  addOne (x:int) : int
+  addOne (x:int, y:int) : int
   function 
-      toOne: int
+      toOne(z:int): int
       begin
-        toOne:=1;
+        begin
+          toOne:=1;
+        end;
       end;
   begin
-    addOne:= x+toOne();
+    addOne:= x+toOne(1);
   end;
 begin
-  x;
-  addOne(2);
+  addOne(2,4);
 end.
