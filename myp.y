@@ -212,7 +212,7 @@ arg_list : arg vir arg_list     { $$ = $3; $$->type_args[$$->nb_arg++]=$1->type;
 	   // récursion droite pour numéroter les paramètres du dernier au premier
 | arg { $$ = new_attribute(); $$->depth = depth-1; $$->nb_arg = 1; $$->type_args[$$->nb_arg - 1] = $1->type; $1->offset=-$$->nb_arg; }
 
-arg : ID CLN type              {$$ = set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, -1, depth));}
+arg : ID CLN type              {$$ = set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, -1, depth));}  // à chaque fois qu'on rencontre un nouvel argument, on lui crée un attribut comme pour la déclaration de variable
 ;
 
 vir : VIR                      {}
