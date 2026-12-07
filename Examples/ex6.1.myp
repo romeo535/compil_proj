@@ -4,11 +4,20 @@ function
   addOne (x:int) : int
   function 
       toOne: int
+      var 
+        x:int;
       begin
-        toOne := 1;
+        if (1)
+        begin 
+          toOne:=1;
+        end
+        else 
+        begin
+          1;
+        end;
+        toOne:=2;
       end;
   begin
-    
     addOne:= x+toOne();
   end;
 begin
