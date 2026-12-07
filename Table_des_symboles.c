@@ -32,7 +32,7 @@ attribute make_symbol_attribute(int type, int offset, int depth)
   r -> type = type;
   r -> offset = offset;
   r -> depth = depth;
-  r -> nb_arg = 0;
+  r -> nb_arg = -1;
   return r;
 }
 
@@ -73,7 +73,7 @@ attribute get_function_symbol_attribute(sid symb_id)
 
 	/* look into the linked list for the symbol value */
 	while (tracker) {
-	  if ((tracker -> symbol_name == symb_id) && ((tracker ->attribute_value)->nb_arg > 0))
+	  if ((tracker -> symbol_name == symb_id) && ((tracker ->attribute_value)->nb_arg >= 0))
 	    return tracker -> attribute_value; 
 	  tracker = tracker -> next;
 	}

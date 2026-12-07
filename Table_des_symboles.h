@@ -29,11 +29,10 @@ struct ATTRIBUTE {
   int offset;
   int depth;
   // pour les focntions
-  int nb_arg; // fonction si nb_arg != 0
+  int nb_arg; // fonction si nb_arg != -1
   int type_args [NBARGMAX];
   /* les autres attributs dont vous pourriez avoir besoin 
      pour les symboles seront déclarés ici */
-  
 };
    
 typedef struct ATTRIBUTE * attribute;

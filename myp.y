@@ -13,8 +13,8 @@ void yyerror (char* s) {
   exit(0);
   }
 		
- int depth=-1; // block depth
- int offset=0; // 
+ int depth=0; // block depth
+ int offset=0; // block offset
  
 
   char * start_main=  
@@ -123,6 +123,11 @@ int value_exp_check(int type_label){
   }
 }
 
+void convert_type(int type_stored, int type_new){
+  if (type_new == FLOAT && type_stored == INT) {fprintf(stderr, "Cast interdit\n"); exit(1);};
+  if (type_new == INT && type_stored == FLOAT) printf("I2F2;\n");
+}
+
 
   %}
 
@@ -131,7 +136,6 @@ int value_exp_check(int type_label){
 
 // liste de tous les non terminaux dont vous voulez manipuler l'attribut
 %type <type_value> type typename
-%type <string_value> fun_head
 %type <type_value> exp
 
 
@@ -158,18 +162,18 @@ prog_body : opt_funs
 
 // II. Declarations de variables
 
-opt_vars : var decl_list
-|
+opt_vars : var decl_list { }
+| {}
 ;
 
-var: VAR   { ++depth; if (depth > 0) { printf("SAVEBP;\n"); offset=1;} }   // ici on entre dans des declarations de variables
+var: VAR   {}   // ici on entre dans des declarations de variables
 ;
 
 decl_list : decl_list decl   {} 
 | decl                       {}
 ;
 
-decl: ID CLN type PV             {set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, offset++, depth)); printf("LOADI(0);\n");}
+decl: ID CLN type PV             { set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, offset, depth)); offset++; printf("LOADI(0);\n"); }
 ;
 
 type
@@ -182,38 +186,39 @@ typename
 | VOID                         {$$=VOID;}
 ;
 
+%type <symbol_value> arg_list opt_arg arg;
+%type <string_value> fun_name fun_head;
 
 // III. Déclarations de functions
 
-opt_funs : opt_funs function
+opt_funs : opt_funs function {printf("}\n"); }
 | {printf("/* (Optionnal) functions' target PCode */\n\n");}
 ;
 
-function : fun_head fun_body {}
+function : fun_head fun_body {remove_local_symbol(depth); depth--; }
 ;
 
-fun_head : fun fun_name opt_arg CLN type {}
+fun_head : fun fun_name opt_arg CLN type { $$=$2; $3->type=$5; set_symbol_attribute(string_to_sid($2), $3); }
 ;
 
-fun:FUN
-
-fun_name : ID
+fun:FUN { depth++; }
+fun_name : ID {$$=$1;}
 ;
 
-opt_arg : PO arg_list PF
-| ;
+opt_arg : PO arg_list PF    {$$ = $2;}
+| {$$ = new_attribute(); $$->nb_arg=0; $$->depth=depth-1; };
 
-arg_list : arg vir arg_list
+arg_list : arg vir arg_list     { $$ = $3; $$->type_args[$$->nb_arg++]=$1->type; $1->offset = -$$->nb_arg; }
 	   // récursion droite pour numéroter les paramètres du dernier au premier
-| arg
+| arg { $$ = new_attribute(); $$->depth = depth-1; $$->nb_arg = 1; $$->type_args[$$->nb_arg - 1] = $1->type; $1->offset=-$$->nb_arg; }
 
-arg : ID CLN type              {}
+arg : ID CLN type              {$$ = set_symbol_attribute(string_to_sid($1), make_symbol_attribute($3, -1, depth));}
 ;
 
 vir : VIR                      {}
 ;
 
-fun_body : opt_vars BIN inst_list BOUT PV    {}
+fun_body : opt_funs { printf("void %s(){\n", $<string_value>0); } opt_vars BIN inst_list BOUT PV    {}
 ;
 
 // IV. Instructions
@@ -226,7 +231,7 @@ inst_list: inst_list inst PV   {}
      // chaque instruction se termine par ";" contrairement au langage C
 
 inst:
-opt_vars block_begin inst_list block_end   {}
+frame_open opt_vars block_begin inst_list block_end   {}
 | aff                         {}
 | ret                         {}
 | cond                        {}
@@ -234,12 +239,14 @@ opt_vars block_begin inst_list block_end   {}
 ;
 
 // Entrée et sortie explicite d'un bloc
+frame_open: { ++depth; printf("SAVEBP;\n"); offset=1; }
+;
 
-block_begin : BIN
+block_begin : BIN {}
 ;
 // entrée dans un sous-bloc
 
-block_end : BOUT    { printf("RESTOREBP;\n"); remove_local_symbol(depth--);}
+block_end : BOUT    { printf("RESTOREBP;\n"); remove_local_symbol(depth); depth--; }
 ;
 // sortie d'un sous-bloc
 
@@ -247,9 +254,8 @@ block_end : BOUT    { printf("RESTOREBP;\n"); remove_local_symbol(depth--);}
 // IV.1 Affectations
 
 aff : ID AFF exp               {attribute a = get_symbol_attribute(string_to_sid($1));
-                if ($3 == FLOAT && a->type == INT) {fprintf(stderr, "Cast interdit\n"); exit(1);};
-                if ($3 == INT && a->type == FLOAT) printf("I2F2;\n");
-                printf("LOADBP;\n"); for (int i=0; i< depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", a->offset);
+                convert_type(a->type, $3); if (a->nb_arg>=0) {printf("LOADBP;\nSHIFT(%d);\nSTORE;\n", -a->nb_arg-1); }
+                else {printf("LOADBP;\n"); for (int i=0; i < depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", a->offset);}
 }
 ;
 
@@ -267,7 +273,7 @@ elsop : else inst              { printf("end%i: ", $<label_value>-1); }
 |                  %prec IFX   { printf("Lf%i: ", $<label_value>-1); } // juste un "truc" pour éviter le message de conflit shift / reduce
 ;
 
-bool_cond : PO exp PF         { $$ = $2 ; printf("Lt%i: ", $$); }
+bool_cond : PO exp PF         { $$ = value_exp_check($2); printf("Lt%i: ", $$); }
 ;
 
 if : IF                       { }
@@ -280,22 +286,25 @@ else : ELSE                   { printf("GOTO(end%i);\nLf%i: ", $<label_value>-1,
 
 %type <label_value> while while_cond;
 
-loop : while while_cond inst  { printf("GOTO(test%i);\n", $1); if ($2 != -1) { printf("Lf%i: ", $2); } printf("end%i: NOP;", $1); } // ici j'avais d'abord mis une condition sur ($2 == -1) pour soit écrire seulement end%i ou bien seulement Lf%i mais on sait jamais si on doit utiliser le end%i autant l'avoir dans tous les cas
+loop : while while_cond inst  { printf("GOTO(test%i);\n", $1); printf("Lf%i: ", $2); } 
 ;
 
-while_cond : PO exp PF        { $$ = $2; printf("Lt%i: ", $$); }
+while_cond : PO exp PF        { $$ = value_exp_check($2); printf("Lt%i: ", $$); }
 
 while : WHILE                 { $$ = make_etiquette(); printf("test%i: ", $$); }
 ;
 
 // IV.4. Valeur
 
+// Pour afficher chaque calcul
 ret : exp { if ($1 == FLOAT) printf("print_top_stack_float();\n");
                   else             printf("print_top_stack_int();\n"); }
 ;
 
 
 %type <label_value> orl andl;
+%type <type_value> app;
+
 // V. Expressions
 exp
 // V.1 Exp. arithmetiques
@@ -307,7 +316,7 @@ exp
 | exp DIV exp                 {  $$ = type_check($1, $3); if ($$ == FLOAT) printf("DIVF;\n"); else printf("DIVI;\n"); }
 | PO exp PF                   {  $$ = $2; }
 | ID                          { attribute a = get_symbol_attribute(string_to_sid($1)); $$ = a->type; printf("LOADBP;\n");for (int i = 0; i< depth - a->depth ; i++) printf("LOAD;\n"); printf("SHIFT(%d);\n", a->offset); printf("LOAD;\n");  }
-| app                         { }
+| app                         { $$ = $1; }
 | NUM                         { $$ = INT; printf("LOADI(%d);\n", $1); }
 | DEC                         { $$ = FLOAT; printf("LOADF(%f);\n", $1); }
 
@@ -324,25 +333,26 @@ exp
 
 
 
-andl : AND { int l = value_exp_check($<label_value>0);   $$ = make_etiquette(); printf("Lf%i: GOTO(Lf%i);\n", l, $$); printf("Lt%i: ", l); }
+andl : AND { int l = value_exp_check($<label_value>0); $$ = make_etiquette(); printf("Lf%i: GOTO(Lf%i);\nLt%i: ", l, $$, l); }
 ;
-orl : OR { int l = value_exp_check($<label_value>0);  $$ = make_etiquette();  printf("Lt%i: GOTO(Lt%i);\n", l, $$); printf("Lf%i: ", l); } 
+orl : OR { int l = value_exp_check($<label_value>0); $$ = make_etiquette(); printf("Lt%i: GOTO(Lt%i);\nLf%i: ", l, $$, l); } 
 ;
 
+%type <string_value> fid;
+%type <int_value> arglist;
 // V.3 Applications de fonctions
 
-
-app : fid PO args PF          {}
+app : fid { $<symbol_value>$ = get_symbol_attribute(string_to_sid($1)); } PO args PF          { $$=$<symbol_value>2->type; printf("SAVEBP;\nCALL(%s);\nRESTOREBP;\nDROP(%i);\n", $1, $<symbol_value>2->nb_arg); }
 ;
 
-fid : ID                      {}
+fid : ID                      { $$ = $1; printf("LOADI(0);\n"); }
 
-args :  arglist               {}
+args :  arglist               { }
 |                             {}
 ;
 
-arglist : arglist VIR exp     {} // récursion gauche pour empiler les arguements de la fonction de gauche à droite
-| exp                         {}
+arglist : arglist VIR exp     { attribute fun = $<symbol_value>-1; convert_type(fun->type_args[fun->nb_arg - $1 - 1], $3); $$=$1+1; } // récursion gauche pour empiler les arguements de la fonction de gauche à droite
+| exp                         { $$=1; attribute fun = $<symbol_value>-1; convert_type(fun->type_args[fun->nb_arg - 1], $1); }
 ;
 
 

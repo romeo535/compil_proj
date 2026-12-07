@@ -2,6 +2,8 @@ program exemple;
 {Fonction moins simple}
 function
   addOne (y:int) : int
+  var
+    z: int;
   begin
    addOne := y+1;
   end;
