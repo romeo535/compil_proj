@@ -7,13 +7,17 @@ function
       var 
         x:int;
       begin
+        if (1)
         begin 
-          x:=1;
           toOne:=1;
-          end;
+        end
+        else 
+        begin
+          1;
+        end;
+        toOne:=2;
       end;
   begin
-    
     addOne:= x+toOne();
   end;
 begin
