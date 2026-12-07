@@ -4,8 +4,13 @@ function
   addOne (x:int) : int
   function 
       toOne: int
+      var 
+        x:int;
       begin
-        1;
+        begin 
+          x:=1;
+          toOne:=1;
+          end;
       end;
   begin
     

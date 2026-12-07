@@ -254,8 +254,8 @@ block_end : BOUT    { printf("RESTOREBP;\n"); remove_local_symbol(depth); depth-
 // IV.1 Affectations
 
 aff : ID AFF exp               {attribute a = get_symbol_attribute(string_to_sid($1));
-                convert_type(a->type, $3); printf("LOADBP;\n"); for (int i=0; i < depth - a->depth; i++) printf("LOAD;\n"); if (a->nb_arg>=0) {printf("SHIFT(%d);\nSTORE;\n", -a->nb_arg-1); a->has_ret = 1; }
-                else {printf("SHIFT(%d);\nSTORE;\n", a->offset);}
+                convert_type(a->type, $3); printf("LOADBP;\n"); if (a->nb_arg>=0) {for (int i=0; i < depth - a->depth -1; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", -a->nb_arg-1); a->has_ret = 1; }
+                else {for (int i=0; i < depth - a->depth; i++) printf("LOAD;\n"); printf("SHIFT(%d);\nSTORE;\n", a->offset);}
 }
 ;
 
