@@ -33,6 +33,7 @@ struct ATTRIBUTE {
   int type_args [NBARGMAX];
   /* les autres attributs dont vous pourriez avoir besoin 
      pour les symboles seront déclarés ici */
+  int has_ret; // Pour le cas où une fonction ne retourne aucune valeur;
 };
    
 typedef struct ATTRIBUTE * attribute;
