@@ -199,7 +199,7 @@ opt_funs : opt_funs function { }
 function : fun_head fun_body { get_symbol_attribute(string_to_sid($1))->depth--; remove_local_symbol(depth); depth--; printf("}\n");}
 ;
 
-fun_head : fun fun_name { $<symbol_value>$ = set_symbol_attribute($2, new_attribute()); } opt_arg CLN type { $$=$2; $4->type = $6; memcpy($<symbol_value>3, $4, sizeof(struct ATTRIBUTE)); free($4); }
+fun_head : fun fun_name { $<symbol_value>$ = set_symbol_attribute($2, new_attribute()); } opt_arg CLN type { $$=$2; $4->offset = -$4->nb_arg -1; $4->type = $6; memcpy($<symbol_value>3, $4, sizeof(struct ATTRIBUTE)); free($4); }
 ;
 
 fun:FUN { ++depth; }
@@ -255,9 +255,8 @@ block_end : BOUT    { printf("RESTOREBP;\n"); remove_local_symbol(depth); depth-
 // IV.1 Affectations
 
 aff : ID AFF exp               {attribute a = get_symbol_attribute(string_to_sid($1));
-                convert_type(a->type, $3); printf("LOADBP;\n"); for (int i=0; i < depth - a->depth; i++) printf("LOAD;\n"); if (a->nb_arg>=0) {printf("SHIFT(%d);\nSTORE;\n", -a->nb_arg-1); }
-                else {printf("SHIFT(%d);\nSTORE;\n", a->offset);}
-}
+                convert_type(a->type, $3); printf("LOADBP;\n"); for (int i=0; i < depth - a->depth; i++) printf("LOAD;\n");
+                printf("SHIFT(%d);\nSTORE;\n", a->offset); }
 ;
 
 // IV.2. Conditionelles

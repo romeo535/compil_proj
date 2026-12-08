@@ -13,5 +13,5 @@ function
     addOne:= x+toOne(1);
   end;
 begin
-  addOne(2,4);
+  addOne(5, 4);
 end.
