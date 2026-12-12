@@ -1,5 +1,29 @@
-Pour ce projet, nous avons décidé de traiter les expressions booléennes de façon paresseuse. Ainsi, au lieu d'évaluer un ensemble d'expressions booléennes liées par un AND ou un OR, on utilise un andl et un orl qui permettent de créer des branchements propres au AND et au OR en fonction de l'évaluation de chaque expression booléenne dans sa singularité au lieu d'empiler simplement un 1 ou un 0 et de brancher sur la suite du code en fonction de l'évaluation entière de l'ensemble des expressions booléennes entre elles. Ainsi, aucune "surcharge" de la pile n'est impliquée, on branche seulement au bon endroit du code, au bon moment.
+ # MyP Compiler
+  
+  A small compiler written in C with **Flex** and **Bison** (ENSEIRB-MATMECA, S7 compilation project).
+  It translates programs written in a simple imperative language (`.myp`) into **P-Code**, emitted as
+  C code and then compiled with `gcc`.
+  
+  ## Features
+  - `int` and `float` variables, arithmetic expressions
+  - Boolean expressions (`&&`, `||`, `!`, `=`, `!=`, `<`, `>`)
+  - Control flow: `if` / `else`, `while`
+  - Nested blocks and functions
+  - Symbol table and string table
 
-Cependant, nous avons pris le parti de pouvoir faire des conditions sur les expressions arithmétiques. Ainsi, il faut donc différencier une exp expression booléenne qui aura un numéro d'étiquette relatif aux branchements lors de son évaluation dans le code d'une exp INT ou FLOAT. En effet, avec cette conception, chacune des expressions booléennes doit avoir son propre label. Ainsi, nous utilisons une fonction value_exp_check qui fait justement cette différence et crée les branchements en conséquences (en particulier pour une exp INT ou FLOAT pour laquelle ni andl ni orl se charge de créer ces branchements)
+  ## Lazy boolean evaluation
+  Boolean expressions use **short-circuit evaluation**: instead of pushing 0/1 on the stack and
+  evaluating the whole expression, `&&` and `||` generate direct jumps to the right label as soon as
+  the result is known.
+  Arithmetic expressions can also be used as conditions: `value_exp_check` tells apart a boolean
+  expression (whose `type_value` is its jump label) from an `INT`/`FLOAT` expression, and generates
+  the needed branches for the latter.
 
-La différence entre expression booléenne et expréssion arithmétique se fait donc avec leur type_value (utilisé dans la fonction value_exp_check) : si c'est une expression arithmétique, alors type_value vaut soit INT, soit FLOAT, et si c'est une expression booléenne, type_value est un numéro qui est litérallement le label associé à l'évaluation de cette expression donc on a seulement besoin de transmettre cette étiquette (valeur de retour de la fonction).
+  ## Build & run
+  Requires `flex`, `bison` and `gcc`.
+
+  ```bash
+  make                # builds the compiler ./myp
+  make ex1.1          # compiles Examples/ex1.1.myp → Examples/ex1.1
+  ./Examples/ex1.1
+  make clean
